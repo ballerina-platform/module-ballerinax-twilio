@@ -45,6 +45,9 @@ const TAG_HANDLER_NAME = "handler.name";
 const TAG_EVENT_TYPE = "event.type";
 const TAG_EVENT_BACKFILL = "event.backfill";
 
+const TAG_EVENT_ID = "event.id";
+const TAG_EVENT_SIZE = "event.size";
+
 const NONE = "none";
 
 const MODULE_TWILIO = "twilio";
@@ -205,23 +208,47 @@ isolated function runtimeContextTags(PublishOperation operation) returns map<str
 isolated function requestBodySize(record {|anydata...;|} payload) returns int =>
     createFormURLEncodedRequestBody(payload).toBytes().length();
 
+isolated function resourceSid(anydata|error result) returns string? {
+    if result is map<anydata> {
+        anydata sid = result["sid"];
+        if sid is string && sid.length() > 0 {
+            return sid;
+        }
+    }
+    return ();
+}
+
 isolated function observePublish(EventEndpoint endpoint, PublishOperation operation, record {|anydata...;|} payload,
         anydata|error result) {
-    if !observe:isMetricsEnabled() {
+    boolean metricsEnabled = observe:isMetricsEnabled();
+    boolean tracingEnabled = observe:isTracingEnabled();
+    if !metricsEnabled && !tracingEnabled {
         return;
     }
-    string outcome = publishOutcome(result);
-    logFailure("event stage metric", trap incrementCounter(METRIC_EVENTS, METRIC_EVENTS_DESC,
-            eventTotalTags(endpoint, operation, outcome), 1));
-    if outcome == OUTCOME_SUCCESS {
-        int|error size = trap requestBodySize(payload);
-        if size is int && size > 0 {
+    int|error size = trap requestBodySize(payload);
+    if metricsEnabled {
+        string outcome = publishOutcome(result);
+        logFailure("event stage metric", trap incrementCounter(METRIC_EVENTS, METRIC_EVENTS_DESC,
+                eventTotalTags(endpoint, operation, outcome), 1));
+        if outcome == OUTCOME_SUCCESS && size is int && size > 0 {
             logFailure("bytes transferred metric", trap incrementCounter(METRIC_EVENT_BYTES_TRANSFERRED,
                     METRIC_EVENT_BYTES_TRANSFERRED_DESC, bytesTransferredTags(endpoint, operation), size));
         }
+        foreach [string, string] [key, value] in runtimeContextTags(operation).entries() {
+            logFailure("runtime metric tag", trap observe:addTagToMetrics(key, value));
+        }
     }
-    foreach [string, string] [key, value] in runtimeContextTags(operation).entries() {
-        logFailure("runtime metric tag", trap observe:addTagToMetrics(key, value));
+    if tracingEnabled {
+        foreach [string, string] [key, value] in runtimeContextTags(operation).entries() {
+            logFailure("span tag", trap observe:addTagToSpan(key, value));
+        }
+        string? sid = resourceSid(result);
+        if sid is string {
+            logFailure("span tag", trap observe:addTagToSpan(TAG_EVENT_ID, sid));
+        }
+        if size is int {
+            logFailure("span tag", trap observe:addTagToSpan(TAG_EVENT_SIZE, size.toString()));
+        }
     }
 }
 

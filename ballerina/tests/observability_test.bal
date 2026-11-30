@@ -154,6 +154,16 @@ function testRequestBodySize() {
 }
 
 @test:Config {groups: ["observability"]}
+function testResourceSid() {
+    test:assertEquals(resourceSid({sid: "SM00000000000000000000000000000000", body: "hi"}),
+            "SM00000000000000000000000000000000");
+    test:assertEquals(resourceSid({body: "hi"}), ());
+    test:assertEquals(resourceSid({sid: ()}), ());
+    test:assertEquals(resourceSid({sid: ""}), ());
+    test:assertEquals(resourceSid(error("failed")), ());
+}
+
+@test:Config {groups: ["observability"]}
 function testObservePublishIsANoOpWhenObservabilityIsDisabled() {
     CreateMessageRequest payload = {To: "+15551234567", From: "+15557654321", Body: "Hello Ballerina"};
     observePublish({serverAddress: "api.twilio.com", serverPort: "443"}, PUBLISH_MESSAGE, payload,
