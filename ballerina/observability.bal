@@ -80,15 +80,18 @@ type EventEndpoint record {|
 type PublishOperation record {|
     string template;
     string eventType;
+    string idField = "sid";
 |};
 
 final readonly & PublishOperation PUBLISH_MESSAGE = {template: TEMPLATE_MESSAGES, eventType: EVENT_TYPE_MESSAGE};
 
 final readonly & PublishOperation PUBLISH_CALL = {template: TEMPLATE_CALLS, eventType: EVENT_TYPE_NOTIFICATION};
 
+// A participant has no `sid` of its own; it is identified by the SID of its call
 final readonly & PublishOperation PUBLISH_PARTICIPANT = {
     template: TEMPLATE_PARTICIPANTS,
-    eventType: EVENT_TYPE_NOTIFICATION
+    eventType: EVENT_TYPE_NOTIFICATION,
+    idField: "call_sid"
 };
 
 final readonly & PublishOperation PUBLISH_USER_DEFINED_MESSAGE = {
@@ -208,9 +211,9 @@ isolated function runtimeContextTags(PublishOperation operation) returns map<str
 isolated function requestBodySize(record {|anydata...;|} payload) returns int =>
     createFormURLEncodedRequestBody(payload).toBytes().length();
 
-isolated function resourceSid(anydata|error result) returns string? {
+isolated function resourceSid(anydata|error result, string idField = "sid") returns string? {
     if result is map<anydata> {
-        anydata sid = result["sid"];
+        anydata sid = result[idField];
         if sid is string && sid.length() > 0 {
             return sid;
         }
@@ -242,7 +245,7 @@ isolated function observePublish(EventEndpoint endpoint, PublishOperation operat
         foreach [string, string] [key, value] in runtimeContextTags(operation).entries() {
             logFailure("span tag", trap observe:addTagToSpan(key, value));
         }
-        string? sid = resourceSid(result);
+        string? sid = resourceSid(result, operation.idField);
         if sid is string {
             logFailure("span tag", trap observe:addTagToSpan(TAG_EVENT_ID, sid));
         }

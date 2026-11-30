@@ -164,6 +164,16 @@ function testResourceSid() {
 }
 
 @test:Config {groups: ["observability"]}
+function testParticipantResourceSidIsTheCallSid() {
+    ConferenceParticipant participant = {
+        call_sid: "CA00000000000000000000000000000000",
+        conference_sid: "CF00000000000000000000000000000000"
+    };
+    test:assertEquals(resourceSid(participant, PUBLISH_PARTICIPANT.idField), "CA00000000000000000000000000000000");
+    test:assertEquals(resourceSid({sid: "CA00000000000000000000000000000000"}, PUBLISH_PARTICIPANT.idField), ());
+}
+
+@test:Config {groups: ["observability"]}
 function testObservePublishIsANoOpWhenObservabilityIsDisabled() {
     CreateMessageRequest payload = {To: "+15551234567", From: "+15557654321", Body: "Hello Ballerina"};
     observePublish({serverAddress: "api.twilio.com", serverPort: "443"}, PUBLISH_MESSAGE, payload,
