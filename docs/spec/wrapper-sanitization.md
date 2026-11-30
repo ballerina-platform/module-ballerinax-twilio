@@ -47,3 +47,5 @@ public type ApiKeyConfig record {|
     string accountSid;
 |};
 ```
+
+3. Added event-integration metrics to `createMessage`, `createCall`, `createParticipant` and `createUserDefinedMessage`. The logic is in the hand-written `ballerina/observability.bal`. Keep these hooks when the wrapper is updated: the `eventEndpoint` field set in `init` with `resolveEventEndpoint(serviceUrl)`, and in each of the four operations an `observePublish(...)` call on the result before it is returned. If a regeneration changes the path of one of these operations, update its template in `observability.bal`.
