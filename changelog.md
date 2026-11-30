@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - [Add API Key based authentication support for the Ballerina Twilio connector](https://github.com/ballerina-platform/ballerina-library/issues/7343)
+- Add the `event_total` and `event_bytes_transferred_total` event-integration metrics to the operations that send messages and place calls
 
 ### Changed
 - Move to Ballerina 2201.14.2
