@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - [Add API Key based authentication support for the Ballerina Twilio connector](https://github.com/ballerina-platform/ballerina-library/issues/7343)
 
+### Changed
+- Move to Ballerina 2201.14.2
+
 ## [4.0.1] - 2024-02-15
 ### Changed
 - Documentation updated with minor changes.
