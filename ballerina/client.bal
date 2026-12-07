@@ -21,6 +21,7 @@ import twilio.oas;
 public isolated client class Client {
     final oas:Client generatedClient;
     final string accountSid;
+    final readonly & EventEndpoint eventEndpoint;
     # Gets invoked to initialize the `connector`.
     #
     # + config - The configurations to be used when initializing the `connector` 
@@ -28,6 +29,7 @@ public isolated client class Client {
     # + return - An error if connector initialization failed 
     public isolated function init(ConnectionConfig config, string serviceUrl = "https://api.twilio.com") returns error? {
         self.accountSid = config.auth.accountSid;
+        self.eventEndpoint = resolveEventEndpoint(serviceUrl);
         oas:ConnectionConfig oasConnectionConfig = getOasConnectionConfig(config);
         self.generatedClient = check new (oasConnectionConfig, serviceUrl);
     }
@@ -425,7 +427,9 @@ public isolated client class Client {
     # + accountSid - The SID of the [Account](https://www.twilio.com/docs/iam/api/account) that will create the resource.
     # + return - Created 
     remote isolated function createCall(CreateCallRequest payload, string? accountSid = ()) returns Call|error {
-        return self.generatedClient->createCall(accountSid ?: self.accountSid, payload);
+        Call|error response = self.generatedClient->createCall(accountSid ?: self.accountSid, payload);
+        observePublish(self.eventEndpoint, PUBLISH_CALL, payload, response);
+        return response;
     }
     # Fetch the call specified by the provided Call SID
     #
@@ -1000,7 +1004,9 @@ public isolated client class Client {
     # + accountSid - The SID of the [Account](https://www.twilio.com/docs/iam/api/account) creating the Message resource.
     # + return - Created 
     remote isolated function createMessage(CreateMessageRequest payload, string? accountSid = ()) returns Message|error {
-        return self.generatedClient->createMessage(accountSid ?: self.accountSid, payload);
+        Message|error response = self.generatedClient->createMessage(accountSid ?: self.accountSid, payload);
+        observePublish(self.eventEndpoint, PUBLISH_MESSAGE, payload, response);
+        return response;
     }
     # Fetch a specific Message
     #
@@ -1170,7 +1176,9 @@ public isolated client class Client {
     # + accountSid - The SID of the [Account](https://www.twilio.com/docs/iam/api/account) that will create the resource.
     # + return - Created 
     remote isolated function createParticipant(string conferenceSid, CreateParticipantRequest payload, string? accountSid = ()) returns ConferenceParticipant|error {
-        return self.generatedClient->createParticipant(accountSid ?: self.accountSid, conferenceSid, payload);
+        ConferenceParticipant|error response = self.generatedClient->createParticipant(accountSid ?: self.accountSid, conferenceSid, payload);
+        observePublish(self.eventEndpoint, PUBLISH_PARTICIPANT, payload, response);
+        return response;
     }
     # create an instance of payments. This will start a new payments session
     #
@@ -2077,7 +2085,9 @@ public isolated client class Client {
     # + accountSid - The SID of the [Account](https://www.twilio.com/docs/iam/api/account) that created User Defined Message.
     # + return - Created 
     remote isolated function createUserDefinedMessage(string callSid, CreateUserDefinedMessageRequest payload, string? accountSid = ()) returns CallUser_defined_message|error {
-        return self.generatedClient->createUserDefinedMessage(accountSid ?: self.accountSid, callSid, payload);
+        CallUser_defined_message|error response = self.generatedClient->createUserDefinedMessage(accountSid ?: self.accountSid, callSid, payload);
+        observePublish(self.eventEndpoint, PUBLISH_USER_DEFINED_MESSAGE, payload, response);
+        return response;
     }
     # Subscribe to User Defined Messages for a given Call SID.
     #
